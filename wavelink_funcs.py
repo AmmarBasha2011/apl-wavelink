@@ -1,0 +1,265 @@
+"""مولّد تلقائياً — مكتبة wavelink لـ APL.
+
+مكتبة wavelink للغة APL.
+
+كل الأسماء وُلّدت آلياً من معرّفات الحزمة الحقيقية wavelink، وتُرجم كل اسم إلى مسار
+Python كامل. كل عنصر يشير إلى كائن Python حقيقي في الحزمة.
+"""
+
+import re
+
+WAVELINK_FUNCS = {
+    "ويف_لينك_أنواع_إحصاءات_CPU_إحصاءات": "wavelink.types.stats.CPUStats",
+    "ويف_لينك_أنواع_إحصاءات_فرام_إحصاءات": "wavelink.types.stats.FrameStats",
+    "ويف_لينك_أنواع_إحصاءات_ميموري_إحصاءات": "wavelink.types.stats.MemoryStats",
+    "ويف_لينك_أنواع_تراكس_بليليست_بيلود": "wavelink.types.tracks.PlaylistPayload",
+    "ويف_لينك_أنواع_تراكس_بليليست_معلومات_بيلود": "wavelink.types.tracks.PlaylistInfoPayload",
+    "ويف_لينك_أنواع_تراكس_تراك_بيلود": "wavelink.types.tracks.TrackPayload",
+    "ويف_لينك_أنواع_تراكس_تراك_معلومات_بيلود": "wavelink.types.tracks.TrackInfoPayload",
+    "ويف_لينك_أنواع_حالة_بلير_باسيك_حالة": "wavelink.types.state.PlayerBasicState",
+    "ويف_لينك_أنواع_حالة_بلير_حالة": "wavelink.types.state.PlayerState",
+    "ويف_لينك_أنواع_حالة_بلير_فويك_حالة": "wavelink.types.state.PlayerVoiceState",
+    "ويف_لينك_أنواع_حالة_فويك_حالة": "wavelink.types.state.VoiceState",
+    "ويف_لينك_أنواع_ريسبونس_إحصاءات_ريسبونس": "wavelink.types.response.StatsResponse",
+    "ويف_لينك_أنواع_ريسبونس_بلوجين_بيلود": "wavelink.types.response.PluginPayload",
+    "ويف_لينك_أنواع_ريسبونس_بلير_ريسبونس": "wavelink.types.response.PlayerResponse",
+    "ويف_لينك_أنواع_ريسبونس_بليليست_لوديد_ريسبونس": "wavelink.types.response.PlaylistLoadedResponse",
+    "ويف_لينك_أنواع_ريسبونس_تراك_لوديد_ريسبونس": "wavelink.types.response.TrackLoadedResponse",
+    "ويف_لينك_أنواع_ريسبونس_جيت_بيلود": "wavelink.types.response.GitPayload",
+    "ويف_لينك_أنواع_ريسبونس_حدّث_ريسبونس": "wavelink.types.response.UpdateResponse",
+    "ويف_لينك_أنواع_ريسبونس_خطأ_ريسبونس": "wavelink.types.response.ErrorResponse",
+    "ويف_لينك_أنواع_ريسبونس_خطأ_لوديد_ريسبونس": "wavelink.types.response.ErrorLoadedResponse",
+    "ويف_لينك_أنواع_ريسبونس_سيرتش_لوديد_ريسبونس": "wavelink.types.response.SearchLoadedResponse",
+    "ويف_لينك_أنواع_ريسبونس_فويك_حالة_ريسبونس": "wavelink.types.response.VoiceStateResponse",
+    "ويف_لينك_أنواع_ريسبونس_فيرسيون_بيلود": "wavelink.types.response.VersionPayload",
+    "ويف_لينك_أنواع_ريسبونس_لوديد_خطأ_بيلود": "wavelink.types.response.LoadedErrorPayload",
+    "ويف_لينك_أنواع_ريسبونس_معلومات_ريسبونس": "wavelink.types.response.InfoResponse",
+    "ويف_لينك_أنواع_ريسبونس_يمبتي_لوديد_ريسبونس": "wavelink.types.response.EmptyLoadedResponse",
+    "ويف_لينك_أنواع_ريكويست_تراك_ريكويست": "wavelink.types.request.TrackRequest",
+    "ويف_لينك_أنواع_ريكويست_حدّث_سيسيون_ريكويست": "wavelink.types.request.UpdateSessionRequest",
+    "ويف_لينك_أنواع_ريكويست_فويك_ريكويست": "wavelink.types.request.VoiceRequest",
+    "ويف_لينك_أنواع_ريكويست_يدينتيفير_ريكويست": "wavelink.types.request.IdentifierRequest",
+    "ويف_لينك_أنواع_ريكويست_ينكوديد_تراك_ريكويست": "wavelink.types.request.EncodedTrackRequest",
+    "ويف_لينك_أنواع_فيلتيرس_تريمولو": "wavelink.types.filters.Tremolo",
+    "ويف_لينك_أنواع_فيلتيرس_تشانيل_ميكس": "wavelink.types.filters.ChannelMix",
+    "ويف_لينك_أنواع_فيلتيرس_تيميسكال": "wavelink.types.filters.Timescale",
+    "ويف_لينك_أنواع_فيلتيرس_ديستورتيون": "wavelink.types.filters.Distortion",
+    "ويف_لينك_أنواع_فيلتيرس_روتاتيون": "wavelink.types.filters.Rotation",
+    "ويف_لينك_أنواع_فيلتيرس_صفّي_بيلود": "wavelink.types.filters.FilterPayload",
+    "ويف_لينك_أنواع_فيلتيرس_فيبراتو": "wavelink.types.filters.Vibrato",
+    "ويف_لينك_أنواع_فيلتيرس_كاراوك": "wavelink.types.filters.Karaoke",
+    "ويف_لينك_أنواع_فيلتيرس_لو_باس": "wavelink.types.filters.LowPass",
+    "ويف_لينك_أنواع_فيلتيرس_يكواليزير": "wavelink.types.filters.Equalizer",
+    "ويف_لينك_أنواع_ويبسوكيت_إحصاءات_OP": "wavelink.types.websocket.StatsOP",
+    "ويف_لينك_أنواع_ويبسوكيت_بلير_حدّث_OP": "wavelink.types.websocket.PlayerUpdateOP",
+    "ويف_لينك_أنواع_ويبسوكيت_تراك_استثناء_بيلود": "wavelink.types.websocket.TrackExceptionPayload",
+    "ويف_لينك_أنواع_ويبسوكيت_تراك_استثناء_يفينت": "wavelink.types.websocket.TrackExceptionEvent",
+    "ويف_لينك_أنواع_ويبسوكيت_تراك_بدء_يفينت": "wavelink.types.websocket.TrackStartEvent",
+    "ويف_لينك_أنواع_ويبسوكيت_تراك_ستوك_يفينت": "wavelink.types.websocket.TrackStuckEvent",
+    "ويف_لينك_أنواع_ويبسوكيت_تراك_نهاية_يفينت": "wavelink.types.websocket.TrackEndEvent",
+    "ويف_لينك_أنواع_ويبسوكيت_ريدي_OP": "wavelink.types.websocket.ReadyOP",
+    "ويف_لينك_أنواع_ويبسوكيت_ويبسوكيت_كلوسيد_يفينت": "wavelink.types.websocket.WebsocketClosedEvent",
+    "ويف_لينك_الأقل_استخداماً_DLL": "wavelink.lfu.DLL",
+    "ويف_لينك_الأقل_استخداماً_DLL_ألحق": "wavelink.lfu.DLL.append",
+    "ويف_لينك_الأقل_استخداماً_DLL_احذف": "wavelink.lfu.DLL.remove",
+    "ويف_لينك_الأقل_استخداماً_DLL_بوبليفت": "wavelink.lfu.DLL.popleft",
+    "ويف_لينك_الأقل_استخداماً_DLL_نود": "wavelink.lfu.DLLNode",
+    "ويف_لينك_الأقل_استخداماً_LFU_ذاكرة_مؤقتة": "wavelink.lfu.LFUCache",
+    "ويف_لينك_الأقل_استخداماً_LFU_ذاكرة_مؤقتة_بوت": "wavelink.lfu.LFUCache.put",
+    "ويف_لينك_الأقل_استخداماً_LFU_ذاكرة_مؤقتة_جلب": "wavelink.lfu.LFUCache.get",
+    "ويف_لينك_الأقل_استخداماً_بيانات_نود": "wavelink.lfu.DataNode",
+    "ويف_لينك_الأقل_استخداماً_كاباسيتي_زيرو": "wavelink.lfu.CapacityZero",
+    "ويف_لينك_باكوف_باكوف": "wavelink.backoff.Backoff",
+    "ويف_لينك_باكوف_باكوف_كالكولات": "wavelink.backoff.Backoff.calculate",
+    "ويف_لينك_بلير_بلير": "wavelink.player.Player",
+    "ويف_لينك_بلير_بلير_إيقاف": "wavelink.player.Player.stop",
+    "ويف_لينك_بلير_بلير_ابحث": "wavelink.player.Player.seek",
+    "ويف_لينك_بلير_بلير_باوس": "wavelink.player.Player.pause",
+    "ويف_لينك_بلير_بلير_بلي": "wavelink.player.Player.play",
+    "ويف_لينك_بلير_بلير_ديسكونيكت": "wavelink.player.Player.disconnect",
+    "ويف_لينك_بلير_بلير_سكيب": "wavelink.player.Player.skip",
+    "ويف_لينك_بلير_بلير_سويتش_نود": "wavelink.player.Player.switch_node",
+    "ويف_لينك_بلير_بلير_ضبط_فولوم": "wavelink.player.Player.set_volume",
+    "ويف_لينك_بلير_بلير_ضبط_فيلتيرس": "wavelink.player.Player.set_filters",
+    "ويف_لينك_بلير_بلير_عند_فويك_حالة_حدّث": "wavelink.player.Player.on_voice_state_update",
+    "ويف_لينك_بلير_بلير_عند_فويك_سيرفير_حدّث": "wavelink.player.Player.on_voice_server_update",
+    "ويف_لينك_بلير_بلير_كونيكت": "wavelink.player.Player.connect",
+    "ويف_لينك_بلير_بلير_موف_إلى": "wavelink.player.Player.move_to",
+    "ويف_لينك_بيلودس_إحصاءات_ريسبونس_بيلود": "wavelink.payloads.StatsResponsePayload",
+    "ويف_لينك_بيلودس_إحصاءات_يفينت_CPU": "wavelink.payloads.StatsEventCPU",
+    "ويف_لينك_بيلودس_إحصاءات_يفينت_بيلود": "wavelink.payloads.StatsEventPayload",
+    "ويف_لينك_بيلودس_إحصاءات_يفينت_فراميس": "wavelink.payloads.StatsEventFrames",
+    "ويف_لينك_بيلودس_إحصاءات_يفينت_ميموري": "wavelink.payloads.StatsEventMemory",
+    "ويف_لينك_بيلودس_بلوجين_ريسبونس_بيلود": "wavelink.payloads.PluginResponsePayload",
+    "ويف_لينك_بيلودس_بلير_حالة_بيلود": "wavelink.payloads.PlayerStatePayload",
+    "ويف_لينك_بيلودس_بلير_حدّث_يفينت_بيلود": "wavelink.payloads.PlayerUpdateEventPayload",
+    "ويف_لينك_بيلودس_بلير_ريسبونس_بيلود": "wavelink.payloads.PlayerResponsePayload",
+    "ويف_لينك_بيلودس_تراك_استثناء_يفينت_بيلود": "wavelink.payloads.TrackExceptionEventPayload",
+    "ويف_لينك_بيلودس_تراك_بدء_يفينت_بيلود": "wavelink.payloads.TrackStartEventPayload",
+    "ويف_لينك_بيلودس_تراك_ستوك_يفينت_بيلود": "wavelink.payloads.TrackStuckEventPayload",
+    "ويف_لينك_بيلودس_تراك_نهاية_يفينت_بيلود": "wavelink.payloads.TrackEndEventPayload",
+    "ويف_لينك_بيلودس_جيت_ريسبونس_بيلود": "wavelink.payloads.GitResponsePayload",
+    "ويف_لينك_بيلودس_فويك_حالة_بيلود": "wavelink.payloads.VoiceStatePayload",
+    "ويف_لينك_بيلودس_فيرسيون_ريسبونس_بيلود": "wavelink.payloads.VersionResponsePayload",
+    "ويف_لينك_بيلودس_معلومات_ريسبونس_بيلود": "wavelink.payloads.InfoResponsePayload",
+    "ويف_لينك_بيلودس_نود_ديسكونيكتيد_يفينت_بيلود": "wavelink.payloads.NodeDisconnectedEventPayload",
+    "ويف_لينك_بيلودس_نود_ريدي_يفينت_بيلود": "wavelink.payloads.NodeReadyEventPayload",
+    "ويف_لينك_بيلودس_ويبسوكيت_كلوسيد_يفينت_بيلود": "wavelink.payloads.WebsocketClosedEventPayload",
+    "ويف_لينك_بيلودس_يكسترا_يفينت_بيلود": "wavelink.payloads.ExtraEventPayload",
+    "ويف_لينك_تراكس_ارتيست": "wavelink.tracks.Artist",
+    "ويف_لينك_تراكس_البوم": "wavelink.tracks.Album",
+    "ويف_لينك_تراكس_بليابل": "wavelink.tracks.Playable",
+    "ويف_لينك_تراكس_بليابل_سيرتش": "wavelink.tracks.Playable.search",
+    "ويف_لينك_تراكس_بليليست": "wavelink.tracks.Playlist",
+    "ويف_لينك_تراكس_بليليست_اسحب": "wavelink.tracks.Playlist.pop",
+    "ويف_لينك_تراكس_بليليست_تراك_يكستراس": "wavelink.tracks.Playlist.track_extras",
+    "ويف_لينك_تراكس_بليليست_معلومات": "wavelink.tracks.PlaylistInfo",
+    "ويف_لينك_فيلتيرس_بلوجين_فيلتيرس": "wavelink.filters.PluginFilters",
+    "ويف_لينك_فيلتيرس_بلوجين_فيلتيرس_ريسيت": "wavelink.filters.PluginFilters.reset",
+    "ويف_لينك_فيلتيرس_بلوجين_فيلتيرس_ضبط": "wavelink.filters.PluginFilters.set",
+    "ويف_لينك_فيلتيرس_تريمولو": "wavelink.filters.Tremolo",
+    "ويف_لينك_فيلتيرس_تريمولو_ريسيت": "wavelink.filters.Tremolo.reset",
+    "ويف_لينك_فيلتيرس_تريمولو_ضبط": "wavelink.filters.Tremolo.set",
+    "ويف_لينك_فيلتيرس_تشانيل_ميكس": "wavelink.filters.ChannelMix",
+    "ويف_لينك_فيلتيرس_تشانيل_ميكس_خيارات": "wavelink.filters.ChannelMixOptions",
+    "ويف_لينك_فيلتيرس_تشانيل_ميكس_ريسيت": "wavelink.filters.ChannelMix.reset",
+    "ويف_لينك_فيلتيرس_تشانيل_ميكس_ضبط": "wavelink.filters.ChannelMix.set",
+    "ويف_لينك_فيلتيرس_تيميسكال": "wavelink.filters.Timescale",
+    "ويف_لينك_فيلتيرس_تيميسكال_ريسيت": "wavelink.filters.Timescale.reset",
+    "ويف_لينك_فيلتيرس_تيميسكال_ضبط": "wavelink.filters.Timescale.set",
+    "ويف_لينك_فيلتيرس_ديستورتيون": "wavelink.filters.Distortion",
+    "ويف_لينك_فيلتيرس_ديستورتيون_خيارات": "wavelink.filters.DistortionOptions",
+    "ويف_لينك_فيلتيرس_ديستورتيون_ريسيت": "wavelink.filters.Distortion.reset",
+    "ويف_لينك_فيلتيرس_ديستورتيون_ضبط": "wavelink.filters.Distortion.set",
+    "ويف_لينك_فيلتيرس_روتاتيون": "wavelink.filters.Rotation",
+    "ويف_لينك_فيلتيرس_روتاتيون_خيارات": "wavelink.filters.RotationOptions",
+    "ويف_لينك_فيلتيرس_روتاتيون_ريسيت": "wavelink.filters.Rotation.reset",
+    "ويف_لينك_فيلتيرس_روتاتيون_ضبط": "wavelink.filters.Rotation.set",
+    "ويف_لينك_فيلتيرس_فيبراتو": "wavelink.filters.Vibrato",
+    "ويف_لينك_فيلتيرس_فيبراتو_ريسيت": "wavelink.filters.Vibrato.reset",
+    "ويف_لينك_فيلتيرس_فيبراتو_ضبط": "wavelink.filters.Vibrato.set",
+    "ويف_لينك_فيلتيرس_فيلتيرس": "wavelink.filters.Filters",
+    "ويف_لينك_فيلتيرس_فيلتيرس_خيارات": "wavelink.filters.FiltersOptions",
+    "ويف_لينك_فيلتيرس_فيلتيرس_ريسيت": "wavelink.filters.Filters.reset",
+    "ويف_لينك_فيلتيرس_فيلتيرس_ضبط_فيلتيرس": "wavelink.filters.Filters.set_filters",
+    "ويف_لينك_فيلتيرس_فيلتيرس_فروم_فيلتيرس": "wavelink.filters.Filters.from_filters",
+    "ويف_لينك_فيلتيرس_كاراوك": "wavelink.filters.Karaoke",
+    "ويف_لينك_فيلتيرس_كاراوك_خيارات": "wavelink.filters.KaraokeOptions",
+    "ويف_لينك_فيلتيرس_كاراوك_ريسيت": "wavelink.filters.Karaoke.reset",
+    "ويف_لينك_فيلتيرس_كاراوك_ضبط": "wavelink.filters.Karaoke.set",
+    "ويف_لينك_فيلتيرس_لو_باس": "wavelink.filters.LowPass",
+    "ويف_لينك_فيلتيرس_لو_باس_ريسيت": "wavelink.filters.LowPass.reset",
+    "ويف_لينك_فيلتيرس_لو_باس_ضبط": "wavelink.filters.LowPass.set",
+    "ويف_لينك_فيلتيرس_يكواليزير": "wavelink.filters.Equalizer",
+    "ويف_لينك_فيلتيرس_يكواليزير_خيارات": "wavelink.filters.EqualizerOptions",
+    "ويف_لينك_فيلتيرس_يكواليزير_ريسيت": "wavelink.filters.Equalizer.reset",
+    "ويف_لينك_فيلتيرس_يكواليزير_ضبط": "wavelink.filters.Equalizer.set",
+    "ويف_لينك_كويوي_كويوي": "wavelink.queue.Queue",
+    "ويف_لينك_كويوي_كويوي_احذف": "wavelink.queue.Queue.delete",
+    "ويف_لينك_كويوي_كويوي_احذف_2": "wavelink.queue.Queue.remove",
+    "ويف_لينك_كويوي_كويوي_اطّلع": "wavelink.queue.Queue.peek",
+    "ويف_لينك_كويوي_كويوي_امسح": "wavelink.queue.Queue.clear",
+    "ويف_لينك_كويوي_كويوي_انسخ": "wavelink.queue.Queue.copy",
+    "ويف_لينك_كويوي_كويوي_بوت": "wavelink.queue.Queue.put",
+    "ويف_لينك_كويوي_كويوي_بوت_انتظار": "wavelink.queue.Queue.put_wait",
+    "ويف_لينك_كويوي_كويوي_بوت_عند": "wavelink.queue.Queue.put_at",
+    "ويف_لينك_كويوي_كويوي_جلب": "wavelink.queue.Queue.get",
+    "ويف_لينك_كويوي_كويوي_جلب_انتظار": "wavelink.queue.Queue.get_wait",
+    "ويف_لينك_كويوي_كويوي_جلب_عند": "wavelink.queue.Queue.get_at",
+    "ويف_لينك_كويوي_كويوي_ريسيت": "wavelink.queue.Queue.reset",
+    "ويف_لينك_كويوي_كويوي_سواب": "wavelink.queue.Queue.swap",
+    "ويف_لينك_كويوي_كويوي_شوفل": "wavelink.queue.Queue.shuffle",
+    "ويف_لينك_كويوي_كويوي_فهرس": "wavelink.queue.Queue.index",
+    "ويف_لينك_نود_بول": "wavelink.node.Pool",
+    "ويف_لينك_نود_بول_أغلق": "wavelink.node.Pool.close",
+    "ويف_لينك_نود_بول_جلب_نود": "wavelink.node.Pool.get_node",
+    "ويف_لينك_نود_بول_ذاكرة_مؤقتة": "wavelink.node.Pool.cache",
+    "ويف_لينك_نود_بول_ريكونيكت": "wavelink.node.Pool.reconnect",
+    "ويف_لينك_نود_بول_فيتش_تراكس": "wavelink.node.Pool.fetch_tracks",
+    "ويف_لينك_نود_بول_كونيكت": "wavelink.node.Pool.connect",
+    "ويف_لينك_نود_بول_يملك_ذاكرة_مؤقتة": "wavelink.node.Pool.has_cache",
+    "ويف_لينك_نود_نود": "wavelink.node.Node",
+    "ويف_لينك_نود_نود_أغلق": "wavelink.node.Node.close",
+    "ويف_لينك_نود_نود_جلب_بلير": "wavelink.node.Node.get_player",
+    "ويف_لينك_نود_نود_سيند": "wavelink.node.Node.send",
+    "ويف_لينك_نود_نود_فيتش_إحصاءات": "wavelink.node.Node.fetch_stats",
+    "ويف_لينك_نود_نود_فيتش_بلير_معلومات": "wavelink.node.Node.fetch_player_info",
+    "ويف_لينك_نود_نود_فيتش_بليرس": "wavelink.node.Node.fetch_players",
+    "ويف_لينك_نود_نود_فيتش_فيرسيون": "wavelink.node.Node.fetch_version",
+    "ويف_لينك_نود_نود_فيتش_معلومات": "wavelink.node.Node.fetch_info",
+    "ويف_لينك_وتيلس_ناميسباك": "wavelink.utils.Namespace",
+    "ويف_لينك_وتيلس_يكستراس_ناميسباك": "wavelink.utils.ExtrasNamespace",
+    "ويف_لينك_ويبسوكيت_ويبسوكيت": "wavelink.websocket.Websocket",
+    "ويف_لينك_ويبسوكيت_ويبسوكيت_جلب_بلير": "wavelink.websocket.Websocket.get_player",
+    "ويف_لينك_ويبسوكيت_ويبسوكيت_ديسباتش": "wavelink.websocket.Websocket.dispatch",
+    "ويف_لينك_ويبسوكيت_ويبسوكيت_كلينوب": "wavelink.websocket.Websocket.cleanup",
+    "ويف_لينك_ويبسوكيت_ويبسوكيت_كونيكت": "wavelink.websocket.Websocket.connect",
+    "ويف_لينك_ويبسوكيت_ويبسوكيت_كيب_اليف": "wavelink.websocket.Websocket.keep_alive",
+    "ويف_لينك_ويبسوكيت_ويبسوكيت_هل_كونيكتيد": "wavelink.websocket.Websocket.is_connected",
+    "ويف_لينك_يكسيبتيونس_اوثوريزاتيون_فيليد_استثناء": "wavelink.exceptions.AuthorizationFailedException",
+    "ويف_لينك_يكسيبتيونس_تشانيل_مهلة_استثناء": "wavelink.exceptions.ChannelTimeoutException",
+    "ويف_لينك_يكسيبتيونس_كويوي_يمبتي": "wavelink.exceptions.QueueEmpty",
+    "ويف_لينك_يكسيبتيونس_لافالينك_استثناء": "wavelink.exceptions.LavalinkException",
+    "ويف_لينك_يكسيبتيونس_لافالينك_حمّل_استثناء": "wavelink.exceptions.LavalinkLoadException",
+    "ويف_لينك_يكسيبتيونس_نود_استثناء": "wavelink.exceptions.NodeException",
+    "ويف_لينك_يكسيبتيونس_وافيلينك_استثناء": "wavelink.exceptions.WavelinkException",
+    "ويف_لينك_يكسيبتيونس_ينفاليد_تشانيل_حالة_استثناء": "wavelink.exceptions.InvalidChannelStateException",
+    "ويف_لينك_يكسيبتيونس_ينفاليد_كلينت_استثناء": "wavelink.exceptions.InvalidClientException",
+    "ويف_لينك_يكسيبتيونس_ينفاليد_نود_استثناء": "wavelink.exceptions.InvalidNodeException",
+    "ويف_لينك_ينومس_اوتو_بلي_نمط": "wavelink.enums.AutoPlayMode",
+    "ويف_لينك_ينومس_تراك_ساورك": "wavelink.enums.TrackSource",
+    "ويف_لينك_ينومس_ديسكورد_فويك_أغلق_نوع": "wavelink.enums.DiscordVoiceCloseType",
+    "ويف_لينك_ينومس_كويوي_نمط": "wavelink.enums.QueueMode",
+    "ويف_لينك_ينومس_نود_ستاتوس": "wavelink.enums.NodeStatus",
+}
+
+WAVELINK_CONSTS = {
+    "ويف_لينك_أنواع_ريكويست_TYPE_تشيكينج": "wavelink.types.request.TYPE_CHECKING",
+    "ويف_لينك_أنواع_ويبسوكيت_TYPE_تشيكينج": "wavelink.types.websocket.TYPE_CHECKING",
+    "ويف_لينك_باكوف_TYPE_تشيكينج": "wavelink.backoff.TYPE_CHECKING",
+    "ويف_لينك_بلير_TYPE_تشيكينج": "wavelink.player.TYPE_CHECKING",
+    "ويف_لينك_بيلودس_TYPE_تشيكينج": "wavelink.payloads.TYPE_CHECKING",
+    "ويف_لينك_تراكس_TYPE_تشيكينج": "wavelink.tracks.TYPE_CHECKING",
+    "ويف_لينك_فيلتيرس_TYPE_تشيكينج": "wavelink.filters.TYPE_CHECKING",
+    "ويف_لينك_نود_TYPE_تشيكينج": "wavelink.node.TYPE_CHECKING",
+    "ويف_لينك_ويبسوكيت_TYPE_تشيكينج": "wavelink.websocket.TYPE_CHECKING",
+    "ويف_لينك_يكسيبتيونس_TYPE_تشيكينج": "wavelink.exceptions.TYPE_CHECKING",
+}
+
+IMPORT_MODULES = ['wavelink', 'wavelink.backoff', 'wavelink.enums', 'wavelink.exceptions', 'wavelink.filters', 'wavelink.lfu', 'wavelink.node', 'wavelink.payloads', 'wavelink.player', 'wavelink.queue', 'wavelink.tracks', 'wavelink.types.filters', 'wavelink.types.request', 'wavelink.types.response', 'wavelink.types.state', 'wavelink.types.stats', 'wavelink.types.tracks', 'wavelink.types.websocket', 'wavelink.utils', 'wavelink.websocket']
+IMPORT_CHECK = r"(?<![\w.])(?:wavelink)\."
+IMPORT_STATEMENT = "import " + ", ".join(IMPORT_MODULES)
+
+WAVELINK_HELP = [
+    "# wavelink - مكتبة wavelink للغة APL",
+]
+
+_WAVELINK_TOKEN = re.compile(
+    r"(?P<dot>\.)?"
+    r"(?P<word>(?!\d)[\w\u064B-\u065F\u0670]+)"
+    r"(?P<open>\s*\()?"
+)
+
+USER_NAMES = set()
+
+
+def _wavelink_replace(match):
+    dot = match.group("dot")
+    word = match.group("word")
+    open_paren = match.group("open")
+    if word in USER_NAMES:
+        return match.group(0)
+    if dot:
+        return match.group(0)
+    if word in WAVELINK_CONSTS:
+        return WAVELINK_CONSTS[word]
+    if word in WAVELINK_FUNCS:
+        return WAVELINK_FUNCS[word] + (open_paren or "")
+    return match.group(0)
+
+
+def WAVELINK_SUBSTITUTE(text):
+    """يترجم كلمات المكتبة في نص واحد ويُرجع المترجم."""
+    if not text:
+        return text
+    return _WAVELINK_TOKEN.sub(_wavelink_replace, text)
